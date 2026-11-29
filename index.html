@@ -115,15 +115,15 @@
   .cal-title { font-size: 16px; font-weight: 700; color: #333; }
   .cal-nav-btns { display: flex; gap: 6px; }
   .cal-grid { background: #fff; border-radius: 12px; padding: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
-  .cal-weekdays, .cal-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .cal-weekdays, .cal-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
   .cal-weekdays div { text-align: center; font-size: 11px; color: #999; padding: 4px 0; }
   .cal-cell {
-    min-height: 54px; border-radius: 9px; padding: 5px 2px; text-align: center;
-    background: #fafbfc; border: 1px solid transparent; cursor: pointer;
+    min-width: 0; min-height: 54px; border-radius: 9px; padding: 5px 1px; text-align: center;
+    background: #fafbfc; border: 1px solid transparent; cursor: pointer; overflow: hidden;
   }
   .cal-cell.empty-cell { background: transparent; cursor: default; }
   .cal-day { font-size: 12px; color: #666; }
-  .cal-idx { font-size: 13px; font-weight: 700; margin-top: 4px; color: #6a2fc0; }
+  .cal-idx { font-size: 12px; font-weight: 700; margin-top: 4px; color: #6a2fc0; letter-spacing: -.3px; }
   .cal-cell.today { border-color: #1f6feb; }
   .cal-cell.draft { border-style: dashed; }
   .cal-cell.lv1 { background: #f5f0ff; }
@@ -147,7 +147,7 @@
   .note-wrap textarea {
     width: 100%; min-height: 54px; border: 1px solid #e8e8e8; border-radius: 8px;
     background: #fafbfc; padding: 8px 10px; font-size: 13px; line-height: 1.5;
-    color: #333; resize: vertical; font-family: inherit; box-sizing: border-box;
+    color: #333; resize: none; overflow: hidden; font-family: inherit; box-sizing: border-box;
   }
   .note-wrap textarea:focus { outline: none; border-color: #1f6feb; background: #fff; }
   .stepper { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
@@ -271,6 +271,11 @@
   .mini-btn:active { background: #eee; }
   .field-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; font-size: 14px; }
   .field-row select { border: 1px solid #ddd; border-radius: 8px; padding: 7px 8px; background: #fff; color: #1a1a1a; }
+  @media (max-width: 400px) {
+    .cal-cell { padding: 5px 0; }
+    .cal-idx { font-size: 10px; letter-spacing: -.5px; }
+    .cal-day { font-size: 11px; }
+  }
 </style>
 </head>
 <body>
@@ -714,6 +719,19 @@
     document.getElementById('todayIndex').textContent = fmtPct(s, h);
   }
 
+  // textarea 随内容自动增高，保证所有输入内容完整显示
+  function autoGrowTextarea(ta){
+    if (!ta) return;
+    ta.style.height = 'auto';
+    if (typeof ta.scrollHeight === 'number' && ta.scrollHeight > 0) {
+      ta.style.height = ta.scrollHeight + 'px';
+    }
+  }
+  function autoGrowNotes(){
+    var tas = document.querySelectorAll('textarea[data-note]');
+    for (var i = 0; i < tas.length; i++) autoGrowTextarea(tas[i]);
+  }
+
   function renderRecord(){
     ensureDraft();
     document.getElementById('todayLabel').textContent = todayStr() + ' · ' + weekdayName(new Date());
@@ -779,6 +797,7 @@
     }).join('') || '<div class="empty">还没有吃苦栏目，去「设置」添加</div>';
 
     renderTotals();
+    autoGrowNotes();
   }
 
   document.getElementById('selfItems').addEventListener('click', function(e){
@@ -860,6 +879,7 @@
     if (ta) {
       ensureNotes();
       draft.notes[ta.getAttribute('data-note')] = ta.value;
+      autoGrowTextarea(ta);
       return;
     }
     var inp = e.target.closest('input[data-input="self"]');
